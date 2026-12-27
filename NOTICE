@@ -1,4 +1,4 @@
-FrameDAG
+FrameDAG Media
 Copyright (C) 2026 FrameDAG
 
 This product is based on Open WebRTC Toolkit (OWT Server):
@@ -6,17 +6,19 @@ This product is based on Open WebRTC Toolkit (OWT Server):
   Copyright (C) Intel Corporation and OWT-Server contributors
   Licensed under the Apache License, Version 2.0
 
-The FrameDAG repository retains the upstream git history. Modifications by
+The FrameDAG Media repository retains the upstream git history. Modifications by
 FrameDAG include, but are not limited to: C++20 modernization and module
 consolidation, removal of legacy Node.js components, migration to WebRTC M161
 and FFmpeg 6, removal of legacy WebRTC M59/M88 and Licode/erizo Node bindings,
 brand and API renaming (OWT-Server -> FrameDAG), and new recording, streaming,
-SIP, MediaHub and edge-split features. See doc/cpp20_architecture_refactor.md
-for details.
+SIP, MediaHub, and in-tree edge (Portal/Edge API/Console) features. See
+doc/cpp20_architecture_refactor.md for details.
 
-Some source files retain their original Intel Corporation copyright notice
-alongside the FrameDAG copyright notice; files derived from upstream and
-modified by FrameDAG carry an SPDX Apache-2.0 license identifier header.
+Several protobuf contract definitions under proto/ (for example media_hub.proto
+and sip_gateway.proto) and edge components under edge/ (such as
+edge/sdk/common/logger.h) are derived from OWT Server; original Intel
+Corporation copyright and Apache-2.0 license notices are retained alongside the
+FrameDAG copyright notice.
 
 Third-party components bundled with, linked by, or required by this project are
 listed in THIRD_PARTY_NOTICES.md. The full WebRTC M161 NOTICE (including its

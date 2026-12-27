@@ -4,17 +4,17 @@
 
 # FrameDAG Media
 
-**Pure C++20 WebRTC & Media Server** · Companion media core for [FrameDAG](https://github.com/framedag/framedag-platform) · [framedag.com](https://framedag.com)
+**Pure C++20 WebRTC & Media Server** · Companion media core for [FrameDAG](https://github.com/framedag/framedag) · [framedag.com](https://framedag.com)
 
-[![CI](https://github.com/framedag/framedag/actions/workflows/ci.yml/badge.svg)](https://github.com/framedag/framedag/actions/workflows/ci.yml)
+[![CI](https://github.com/framedag/framedag-media/actions/workflows/ci.yml/badge.svg)](https://github.com/framedag/framedag-media/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/License-Apache--2.0-emerald.svg)](LICENSE)
 [![C++20](https://img.shields.io/badge/C%2B%2B-20-blue.svg)](CMakeLists.txt)
 
-FrameDAG Media 是一个纯 **C++20** 重构的实时音视频与 WebRTC 媒体服务器，彻底移除 Node.js、`node-gyp`、`RabbitMQ` 与 legacy WebRTC M59/M88，统一升级至 **Shiguredo WebRTC M161** 并通过 ABI 隔离动态库 `libframedag_rtc_adapter.so` 集成。平台覆盖 SFU/MCU、服务端录制、推流/拉流、跨集群级联与 SIP 网关，可独立使用，也可与 [`framedag-platform`](https://github.com/framedag/framedag-platform) 视觉算法平台通过标准 WHIP/WHEP/REST 对接。品牌标识与技术命名规范见 [`BRAND.md`](BRAND.md)。
+FrameDAG Media 是一个纯 **C++20** 重构的实时音视频与 WebRTC 媒体服务器，彻底移除 Node.js、`node-gyp`、`RabbitMQ` 与 legacy WebRTC M59/M88，统一升级至 **Shiguredo WebRTC M161** 并通过 ABI 隔离动态库 `libframedag_rtc_adapter.so` 集成。本仓库同时包含 **媒体核心（`source/`）**、**边缘接入与管理面（`edge/`：Portal / Edge API / Media Console / Demo）** 以及 **Protobuf/gRPC 契约（`proto/`）**，可独立运行，也可与旗舰视觉平台 [`framedag`](https://github.com/framedag/framedag) 通过标准 WHIP/WHEP/REST 对接。品牌标识与技术命名规范见 [`BRAND.md`](BRAND.md)。
 
 详细架构设计与五阶段重构记录请参阅 [`doc/cpp20_architecture_refactor.md`](doc/cpp20_architecture_refactor.md)。
 
-## 媒体核心服务（8 个独立 C++20 二进制）
+## 媒体核心与边缘服务（10 个独立 C++20 二进制）
 
 | 服务 | 默认端口 | 协议 | 目录 |
 | --- | --- | --- | --- |
@@ -26,61 +26,61 @@ FrameDAG Media 是一个纯 **C++20** 重构的实时音视频与 WebRTC 媒体�
 | `framedag_recording_agent` | `50055` | gRPC + Internal TCP(S) → MKV/MP4/WebM | `source/agent/recording/` |
 | `framedag_streaming_agent` | `50056` | gRPC + FFmpeg 6 RTMP/HLS/FLV/RTSP | `source/agent/streaming/` |
 | `framedag_sip_gateway` | `50058` / UDP `5060` | gRPC + RFC 3261 SIP/RTP | `source/agent/sip/` |
+| `framedag_edge_api` | `3000` | HTTP(S) REST + SQLite + JWT/OIDC | `edge/api/` |
+| `framedag_portal` | `8080` | WebSocket / WHIP / WHEP 信令网关 | `edge/portal/` |
 
 ## P0 生产加固特性
 
 - **Trickle ICE & TURN 中继**：`libnice` `new-candidate-full` 实时候选推送与去重、`end-of-candidates` 支持、`nice_agent_set_relay_info`（UDP/TCP/TLS）。
 - **浏览器互通、Simulcast、RTCP 反馈与 H.265/AV1**：支持省略 `a=ssrc:` 的动态 SSRC 绑定、按实际协商 PT 发送、`a=rid:` / `a=simulcast:` 解析与协商、即时 RFC 4585 RTCP PLI、`nack`/`pli`/`fir`/`goog-remb`/`transport-cc`/`abs-send-time` 协商，以及 FFmpeg 6 + WebRTC M161 的 **H.265 (HEVC)** 与 **AV1** 端到端媒体链路。
-- **Internal TCP TLS**：`TransportServer`/`TransportClient`/`InternalServer`/`InternalClient` 支持 OpenSSL 3 TLS 加密；管理面 HTTPS/WSS 由 `framedag-edge` 提供。
-- **边缘接入与管理面**：Portal、Management API、Management Console 与浏览器 Demo 已拆分至独立仓库 `framedag-edge`（同级目录 `../framedag-edge`），通过 Cluster Manager、MediaHub gRPC 与内部 Token/JWKS 契约与媒体核心协作。
+- **Internal TCP TLS**：`TransportServer`/`TransportClient`/`InternalServer`/`InternalClient` 支持 OpenSSL 3 TLS 加密；管理面 HTTPS/WSS 由 `edge/` 提供。
+- **边缘接入与管理面（`edge/`）**：Portal、Edge API、Media Console 与浏览器 Demo 位于仓内独立子项目 [`edge/`](edge/README.md)，保持与媒体核心清晰的 gRPC 与内部 Token/JWKS 契约边界，同时支持单仓联合构建与端到端集成测试。
 
 ## P1 工程化、可靠性与可观测性
 
-- **Prometheus `/metrics` 与健康检查**：`framedag_base::MetricsRegistry` + `framedag_base::MetricsHttpServer` 为 `cluster_manager`、`webrtc_agent`、`audio_agent`、`video_agent`、`media_hub` 提供 `--metrics-port <port>`；Management API / Portal 的 `/metrics` 指标由 `framedag-edge` 仓库提供。
+- **Prometheus `/metrics` 与健康检查**：`framedag_base::MetricsRegistry` + `framedag_base::MetricsHttpServer` 为 `cluster_manager`、`webrtc_agent`、`audio_agent`、`video_agent`、`media_hub` 提供 `--metrics-port <port>`；Edge API / Portal 的 `/metrics` 指标由 `edge/` 提供。
 - **集群心跳、负载上报与断线自动重连**：`framedag_cluster_client`（`ClusterWorkerClient`）实现可中断 `KeepAlive` 心跳循环、基于 `loadProvider` 的负载上报、`KeepAlive` 失败自动 `Join` 重注册及优雅 `Quit` 退出，接入 `webrtc`/`audio`/`video`/`media_hub`（支持 `--cluster` 与 `--worker-id`）。
 - **Portal WebSocket `relogin` 断线重连**：支持基于 HMAC-SHA256 签名 `reconnectionTicket` 的校验、过期检查与 `event="relogin"` 会话恢复（保留原 `endpointId` 并签发新票据）。
 - **零转码 `MediaRecorder`（`libavformat`）**：原生支持 **MKV / WebM / fragmented MP4** 容器直接复用封装（VP8/VP9/H.264/H.265/AV1 + Opus/PCMU/PCMA），自动从 Annex-B 关键帧提取 SPS/PPS/VPS 写入 MP4 `extradata` 并保持 PTS 单调递增。
 - **硬件编码器自动探测与软编回退**：`FFmpegFrameEncoder` 支持通过 `FRAMEDAG_HW_ACCEL=auto|vaapi|nvenc`（或 `setHwAccelMode`）探测 NVENC/VAAPI 编码器，不可用时回退至 LGPL/宽松许可编码器 `libvpx`/`libvpx-vp9`/`libopenh264`/`libkvazaar`/`libaom-av1`/`libsvtav1`。GPL 编码器 `libx264`/`libx265` 默认禁用，仅在显式 `-DFRAMEDAG_ENABLE_GPL_ENCODERS=ON` 或运行时 `FRAMEDAG_ALLOW_GPL_ENCODERS=1` 时启用（见 `THIRD_PARTY_NOTICES.md`）。
-- **Sanitizers 与 CI 流水线**：根 `CMakeLists.txt` 提供 `-DFRAMEDAG_ENABLE_SANITIZERS=ON`（宿主 C++20 目标启用 ASan + UBSan，`libframedag_rtc_adapter.so` 保持隔离）；新增 [`.github/workflows/ci.yml`](.github/workflows/ci.yml) 执行 Release 构建、CTest、零 JS 与 ABI 符号检查及 Sanitizers 任务。
+- **Sanitizers 与 CI 流水线**：根 `CMakeLists.txt` 提供 `-DFRAMEDAG_ENABLE_SANITIZERS=ON`（宿主 C++20 目标启用 ASan + UBSan，`libframedag_rtc_adapter.so` 保持隔离）；[`.github/workflows/ci.yml`](.github/workflows/ci.yml) 执行 Release 构建、媒体核心 + Edge 全量 CTest、媒体核心零 JS 与 2 符号 ABI 检查、Media Console 构建、Sanitizers 及 REUSE/SBOM 合规检查。
 
 ## 扩展模块（轻量化重建与解耦微服务）
 
 - **`recording`（[`framedag_recording_agent`](source/agent/recording/)）**：基于 `InternalClient` + `MediaRecorder` 的服务端无转码录制服务，支持单流或 MCU 合流封装为 MKV/MP4/WebM，支持 `MediaHub::AddServerSideMediaSubscription("recording")` 与 REST `/v1/sessions/:session/recordings`。
-- **`streaming`（[`framedag_streaming_agent`](source/agent/streaming/)）**：基于 FFmpeg 6 `libavformat` 支持 RTMP/FLV、HLS、MPEG-TS、MKV、fMP4 推流以及 RTSP/RTMP/本地文件拉流（自动 `h264_mp4toannexb` / `hevc_mp4toannexb`）；WHIP/WHEP 端点由 `framedag-edge` 的 Portal 提供。
+- **`streaming`（[`framedag_streaming_agent`](source/agent/streaming/)）**：基于 FFmpeg 6 `libavformat` 支持 RTMP/FLV、HLS、MPEG-TS、MKV、fMP4 推流以及 RTSP/RTMP/本地文件拉流（自动 `h264_mp4toannexb` / `hevc_mp4toannexb`）；WHIP/WHEP 端点由 `edge/portal/` 提供。
 - **`cascading`（[`CascadeBridge`](source/agent/media_hub/CascadeBridge.h)）**：在 `media_hub` 中提供跨集群 `InternalServer`/`InternalClient`（支持 TLS）流级联中继与 `GetMediaStreamInternalAddress`/`StartCascade`/`StopCascade`/`GetCascades` RPC 及 REST `/v1/sessions/:session/cascades`。
 - **`sip`（解耦外部网关 [`framedag_sip_gateway`](source/agent/sip/)）**：纯 C++20 轻量化 RFC 3261 UDP SIP + RFC 3550/6184 RTP 网关（零 `libre` 依赖），支持 `REGISTER`/`OPTIONS`/`INVITE`/`ACK`/`BYE`、呼入/呼出双向媒体桥接与 `InternalServer` 接入。
 
 ## 构建与测试（Ubuntu 24.04）
 
-> 默认使用同级目录 `../framedag-contracts`；若单独克隆本仓库，CMake 会通过 `FetchContent` 自动拉取（也可通过 `-DFRAMEDAG_CONTRACTS_ROOT=...` 指定或 `-DFRAMEDAG_FETCH_CONTRACTS=OFF` 关闭）。
-
 ```bash
 # 1. 拉取 WebRTC M161 及匹配的 Clang / libc++
 ./scripts/fetch_webrtc.sh
 
-# 2. CMake + Ninja 构建
+# 2. CMake + Ninja 构建（同时构建媒体核心与 edge/）
 cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
 cmake --build build -j"$(nproc)"
 
-# 3. 运行全部单元测试与端到端集成测试
+# 3. 运行全部单元测试与端到端集成测试（媒体核心 + Edge）
 # 若本机 FFmpeg 为 GPL 构建（如 Ubuntu libavcodec，仅提供 libx264），本地测试需显式允许；
 # 生产/二进制分发请改用 scripts/build_ffmpeg_lgpl.sh 构建的 LGPL-only FFmpeg。
-FRAMEDAG_ALLOW_GPL_ENCODERS=1 ctest --test-dir build --output-on-failure --verbose --timeout 45
+FRAMEDAG_ALLOW_GPL_ENCODERS=1 ctest --test-dir build --output-on-failure --verbose --timeout 60
 ```
 
 ## 运行
 
 ### 明文开发模式
 
-先启动媒体核心，再在 `framedag-edge` 仓库启动 Portal + Management API：
+先启动媒体核心，再启动仓内 Edge Portal + Edge API：
 
 ```bash
 ./scripts/start_framedag.sh start
-(cd ../framedag-edge && ./scripts/start_edge.sh start)
-# 访问浏览器 Demo / Management Console: http://127.0.0.1:3000/
+./edge/scripts/start_edge.sh start
+# 访问浏览器 Demo / Media Console: http://127.0.0.1:3000/
 ./scripts/start_framedag.sh status
 ./scripts/start_framedag.sh stop
-(cd ../framedag-edge && ./scripts/start_edge.sh stop)
+./edge/scripts/start_edge.sh stop
 ```
 
 ### HTTPS / WSS + TURN 模式
@@ -95,9 +95,9 @@ FRAMEDAG_TURN_SERVER="turn.example.com" FRAMEDAG_TURN_PORT="3478" \
 FRAMEDAG_TURN_USER="user" FRAMEDAG_TURN_PASS="pass" FRAMEDAG_TURN_TRANSPORT="udp" \
 ./scripts/start_framedag.sh start
 
-# 3. 在 framedag-edge 中以 TLS 启动 Management API / Portal
-(cd ../framedag-edge && FRAMEDAG_TLS_CERT="$PWD/../framedag/certs/cert.pem" \
-  FRAMEDAG_TLS_KEY="$PWD/../framedag/certs/key.pem" ./scripts/start_edge.sh start)
+# 3. 以 TLS 启动 Edge API / Portal
+FRAMEDAG_TLS_CERT="$PWD/certs/cert.pem" \
+FRAMEDAG_TLS_KEY="$PWD/certs/key.pem" ./edge/scripts/start_edge.sh start
 ```
 
 Docker 多阶段构建与 systemd 单元分别位于 `docker/Dockerfile` 与 `deploy/systemd/framedag.service`。

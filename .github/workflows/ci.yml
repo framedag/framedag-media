@@ -12,13 +12,6 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Checkout framedag-contracts
-        uses: actions/checkout@v4
-        with:
-          repository: framedag/framedag-contracts
-          path: _deps/framedag-contracts
-          persist-credentials: false
-
       - name: Verify Boost is not used
         run: ./scripts/check_no_boost.sh
 
@@ -46,27 +39,27 @@ jobs:
 
       - name: Configure and build (Release)
         run: |
-          cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
-            -DFRAMEDAG_CONTRACTS_ROOT="${{ github.workspace }}/_deps/framedag-contracts"
+          cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
           cmake --build build -j"$(nproc)"
 
-      - name: Run CTest suite
+      - name: Run CTest suite (media core + edge integration)
         env:
           # Tests use H.264 via the runner's Ubuntu FFmpeg (GPL build); these are
           # test-only binaries and are not redistributed. Production builds use
           # scripts/build_ffmpeg_lgpl.sh (see THIRD_PARTY_NOTICES.md).
           FRAMEDAG_ALLOW_GPL_ENCODERS: "1"
-        run: ctest --test-dir build --output-on-failure --verbose --timeout 45
+        run: ctest --test-dir build --output-on-failure --verbose --timeout 60
 
-      - name: Verify zero Node.js artifacts and ABI isolation
+      - name: Verify zero Node.js artifacts in media core, edge binaries, and ABI isolation
         run: |
-          JS_FILES=$(find . -maxdepth 4 \( -name '*.js' -o -name 'package.json' -o -name 'binding*.gyp' \) \
-            -not -path './third_party/*' -not -path './build/*' -not -path './_deps/*')
+          JS_FILES=$(find ./source -maxdepth 4 \( -name '*.js' -o -name 'package.json' -o -name 'binding*.gyp' \))
           if [ -n "$JS_FILES" ]; then
-            echo "Unexpected JS/Node files found:"
+            echo "Unexpected JS/Node files found in media core:"
             echo "$JS_FILES"
             exit 1
           fi
+          test -x build/bin/framedag_edge_api
+          test -x build/bin/framedag_portal
           EXPORTS=$(nm -D --defined-only build/source/core/rtc_adapter/libframedag_rtc_adapter.so | grep ' T ' | wc -l)
           echo "libframedag_rtc_adapter.so exported T symbols: $EXPORTS"
           nm -D --defined-only build/source/core/rtc_adapter/libframedag_rtc_adapter.so | grep ' T '
@@ -77,13 +70,6 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-
-      - name: Checkout framedag-contracts
-        uses: actions/checkout@v4
-        with:
-          repository: framedag/framedag-contracts
-          path: _deps/framedag-contracts
-          persist-credentials: false
 
       - name: Install build and media dependencies
         run: |
@@ -109,8 +95,7 @@ jobs:
 
       - name: Configure and build (ASan + UBSan)
         run: |
-          cmake -B build-asan -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DFRAMEDAG_ENABLE_SANITIZERS=ON \
-            -DFRAMEDAG_CONTRACTS_ROOT="${{ github.workspace }}/_deps/framedag-contracts"
+          cmake -B build-asan -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DFRAMEDAG_ENABLE_SANITIZERS=ON
           cmake --build build-asan -j"$(nproc)"
 
       - name: Run full CTest suite under sanitizers
@@ -120,6 +105,25 @@ jobs:
           FRAMEDAG_ALLOW_GPL_ENCODERS: "1"
         run: |
           ctest --test-dir build-asan --output-on-failure --verbose --timeout 120
+
+  edge-console-build:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: edge/console/package-lock.json
+
+      - name: Install dependencies and build Media Console
+        working-directory: edge/console
+        run: |
+          npm ci
+          npm run build
 
   license-and-sbom:
     runs-on: ubuntu-24.04
@@ -147,7 +151,11 @@ jobs:
           path: .
           format: cyclonedx-json
           output-file: sbom-root.cdx.json
-          artifact-name: framedag-sbom
+          artifact-name: framedag-media-sbom
+
+      - name: Generate console SBOM (npm)
+        working-directory: edge/console
+        run: npm sbom --package-lock-only --sbom-format=cyclonedx --sbom-type=application > ../../sbom-console.cdx.json
 
       - name: License policy check
-        run: python3 scripts/license_policy.py sbom-root.cdx.json
+        run: python3 scripts/license_policy.py sbom-root.cdx.json sbom-console.cdx.json

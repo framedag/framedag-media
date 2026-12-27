@@ -1,7 +1,7 @@
 version = 1
-SPDX-PackageName = "framedag"
+SPDX-PackageName = "framedag-media"
 SPDX-PackageSupplier = "FrameDAG"
-SPDX-PackageDownloadLocation = "https://github.com/framedag/framedag"
+SPDX-PackageDownloadLocation = "https://github.com/framedag/framedag-media"
 
 [[annotations]]
 path = ["**"]

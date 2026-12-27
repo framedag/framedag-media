@@ -1,0 +1,32 @@
+// Copyright (C) <2019> Intel Corporation
+// Copyright (C) <2026> FrameDAG
+//
+// SPDX-License-Identifier: Apache-2.0
+//
+// Derived from Open WebRTC Toolkit (owt-server) protobuf contracts;
+// renamed/restructured for FrameDAG. See NOTICE.
+
+
+//
+syntax = "proto3";
+
+import "format.proto";
+
+package framedag.node_manager;
+
+// The node manager service definition.
+service NodeManager {
+  // Init
+  rpc GetNode(TaskRequest) returns (SimpleReply) {}
+  rpc RecycleNode(TaskRequest) returns (SimpleReply) {}
+  rpc QueryNode(TaskRequest) returns (SimpleReply) {}
+}
+
+message TaskRequest {
+  message TaskInfo {
+    string task = 1;
+    string session = 2;
+  }
+  TaskInfo info = 1;
+  optional string id = 2;
+}

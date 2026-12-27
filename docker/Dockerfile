@@ -65,12 +65,10 @@ ENV LD_LIBRARY_PATH=/opt/ffmpeg/lib
 WORKDIR /src
 COPY . .
 
-ARG FRAMEDAG_CONTRACTS_GIT_TAG=main
 RUN ./scripts/fetch_webrtc.sh \
     && cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
          -DFRAMEDAG_BUILD_TESTS=OFF \
          -DFRAMEDAG_ENABLE_GPL_ENCODERS=OFF \
-         -DFRAMEDAG_CONTRACTS_GIT_TAG="${FRAMEDAG_CONTRACTS_GIT_TAG}" \
          -DCMAKE_PREFIX_PATH=/opt/ffmpeg \
     && cmake --build build -j"$(nproc)"
 
@@ -104,7 +102,10 @@ COPY --from=builder /src/build/source/agent/webrtc/framedag_webrtc_agent /opt/fr
 COPY --from=builder /src/build/source/agent/audio/framedag_audio_agent /opt/framedag/bin/
 COPY --from=builder /src/build/source/agent/video/framedag_video_agent /opt/framedag/bin/
 COPY --from=builder /src/build/source/agent/media_hub/framedag_media_hub /opt/framedag/bin/
+COPY --from=builder /src/build/bin/framedag_edge_api /opt/framedag/bin/
+COPY --from=builder /src/build/bin/framedag_portal /opt/framedag/bin/
 COPY --from=builder /src/scripts/start_framedag.sh /opt/framedag/bin/start_framedag.sh
+COPY --from=builder /src/edge/scripts/start_edge.sh /opt/framedag/bin/start_edge.sh
 
 # Bundled LGPL-only FFmpeg shared libraries and license texts.
 COPY --from=ffmpeg-builder /opt/ffmpeg/lib /opt/framedag/lib/ffmpeg
