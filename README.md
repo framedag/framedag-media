@@ -2,11 +2,15 @@
   <img src="brand/framedag-mark.svg" alt="FrameDAG" width="76" height="76" />
 </p>
 
-# FrameDAG
+# FrameDAG Media
 
-**C++20 WebRTC & Media Server** · [framedag.com](https://framedag.com)
+**Pure C++20 WebRTC & Media Server** · Companion media core for [FrameDAG](https://github.com/framedag/framedag-platform) · [framedag.com](https://framedag.com)
 
-FrameDAG 是一个纯 **C++20** 重构的实时音视频与 WebRTC 媒体服务器，彻底移除 Node.js、`node-gyp`、`RabbitMQ` 与 legacy WebRTC M59/M88，统一升级至 **Shiguredo WebRTC M161** 并通过 ABI 隔离动态库 `libframedag_rtc_adapter.so` 集成。平台覆盖 SFU/MCU、服务端录制、推流/拉流、跨集群级联与 SIP 网关，并可与 [`framedag-platform`](https://github.com/framedag/framedag-platform) 视觉算法平台通过标准 WHIP/WHEP/REST 对接。品牌标识与技术命名规范见 [`BRAND.md`](BRAND.md)。
+[![CI](https://github.com/framedag/framedag/actions/workflows/ci.yml/badge.svg)](https://github.com/framedag/framedag/actions/workflows/ci.yml)
+[![License](https://img.shields.io/badge/License-Apache--2.0-emerald.svg)](LICENSE)
+[![C++20](https://img.shields.io/badge/C%2B%2B-20-blue.svg)](CMakeLists.txt)
+
+FrameDAG Media 是一个纯 **C++20** 重构的实时音视频与 WebRTC 媒体服务器，彻底移除 Node.js、`node-gyp`、`RabbitMQ` 与 legacy WebRTC M59/M88，统一升级至 **Shiguredo WebRTC M161** 并通过 ABI 隔离动态库 `libframedag_rtc_adapter.so` 集成。平台覆盖 SFU/MCU、服务端录制、推流/拉流、跨集群级联与 SIP 网关，可独立使用，也可与 [`framedag-platform`](https://github.com/framedag/framedag-platform) 视觉算法平台通过标准 WHIP/WHEP/REST 对接。品牌标识与技术命名规范见 [`BRAND.md`](BRAND.md)。
 
 详细架构设计与五阶段重构记录请参阅 [`doc/cpp20_architecture_refactor.md`](doc/cpp20_architecture_refactor.md)。
 
@@ -47,6 +51,8 @@ FrameDAG 是一个纯 **C++20** 重构的实时音视频与 WebRTC 媒体服务�
 - **`sip`（解耦外部网关 [`framedag_sip_gateway`](source/agent/sip/)）**：纯 C++20 轻量化 RFC 3261 UDP SIP + RFC 3550/6184 RTP 网关（零 `libre` 依赖），支持 `REGISTER`/`OPTIONS`/`INVITE`/`ACK`/`BYE`、呼入/呼出双向媒体桥接与 `InternalServer` 接入。
 
 ## 构建与测试（Ubuntu 24.04）
+
+> 默认使用同级目录 `../framedag-contracts`；若单独克隆本仓库，CMake 会通过 `FetchContent` 自动拉取（也可通过 `-DFRAMEDAG_CONTRACTS_ROOT=...` 指定或 `-DFRAMEDAG_FETCH_CONTRACTS=OFF` 关闭）。
 
 ```bash
 # 1. 拉取 WebRTC M161 及匹配的 Clang / libc++
