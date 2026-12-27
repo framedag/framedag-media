@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Questions & WebRTC Architecture Discussions
+    url: https://github.com/framedag/framedag-media/discussions
+    about: Ask questions or discuss media server design before opening an issue.
+  - name: Flagship FrameDAG Visual Platform
+    url: https://github.com/framedag/framedag/issues
+    about: Report issues with DAG orchestration, Python SHM sandbox, or FrameDAG Studio.
