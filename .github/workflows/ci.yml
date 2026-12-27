@@ -12,6 +12,13 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Checkout framedag-contracts
+        uses: actions/checkout@v4
+        with:
+          repository: framedag/framedag-contracts
+          path: _deps/framedag-contracts
+          persist-credentials: false
+
       - name: Verify Boost is not used
         run: ./scripts/check_no_boost.sh
 
@@ -20,7 +27,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             build-essential cmake ninja-build pkg-config curl xz-utils openssl \
-            libgrpc++-dev protobuf-compiler-grpc \
+            libgrpc++-dev protobuf-compiler-grpc libprotobuf-dev protobuf-compiler \
             libavformat-dev libavcodec-dev libavutil-dev libswscale-dev libswresample-dev \
             libyuv-dev libopus-dev libnice-dev libsrtp2-dev libglib2.0-dev \
             libssl-dev libsqlite3-dev libspdlog-dev \
@@ -39,7 +46,8 @@ jobs:
 
       - name: Configure and build (Release)
         run: |
-          cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
+            -DFRAMEDAG_CONTRACTS_ROOT="${{ github.workspace }}/_deps/framedag-contracts"
           cmake --build build -j"$(nproc)"
 
       - name: Run CTest suite
@@ -53,7 +61,7 @@ jobs:
       - name: Verify zero Node.js artifacts and ABI isolation
         run: |
           JS_FILES=$(find . -maxdepth 4 \( -name '*.js' -o -name 'package.json' -o -name 'binding*.gyp' \) \
-            -not -path './third_party/*' -not -path './build/*')
+            -not -path './third_party/*' -not -path './build/*' -not -path './_deps/*')
           if [ -n "$JS_FILES" ]; then
             echo "Unexpected JS/Node files found:"
             echo "$JS_FILES"
@@ -70,12 +78,19 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Checkout framedag-contracts
+        uses: actions/checkout@v4
+        with:
+          repository: framedag/framedag-contracts
+          path: _deps/framedag-contracts
+          persist-credentials: false
+
       - name: Install build and media dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             build-essential cmake ninja-build pkg-config curl xz-utils openssl \
-            libgrpc++-dev protobuf-compiler-grpc \
+            libgrpc++-dev protobuf-compiler-grpc libprotobuf-dev protobuf-compiler \
             libavformat-dev libavcodec-dev libavutil-dev libswscale-dev libswresample-dev \
             libyuv-dev libopus-dev libnice-dev libsrtp2-dev libglib2.0-dev \
             libssl-dev libsqlite3-dev libspdlog-dev \
@@ -94,7 +109,8 @@ jobs:
 
       - name: Configure and build (ASan + UBSan)
         run: |
-          cmake -B build-asan -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DFRAMEDAG_ENABLE_SANITIZERS=ON
+          cmake -B build-asan -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DFRAMEDAG_ENABLE_SANITIZERS=ON \
+            -DFRAMEDAG_CONTRACTS_ROOT="${{ github.workspace }}/_deps/framedag-contracts"
           cmake --build build-asan -j"$(nproc)"
 
       - name: Run full CTest suite under sanitizers

@@ -65,10 +65,12 @@ ENV LD_LIBRARY_PATH=/opt/ffmpeg/lib
 WORKDIR /src
 COPY . .
 
+ARG FRAMEDAG_CONTRACTS_GIT_TAG=main
 RUN ./scripts/fetch_webrtc.sh \
     && cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
          -DFRAMEDAG_BUILD_TESTS=OFF \
          -DFRAMEDAG_ENABLE_GPL_ENCODERS=OFF \
+         -DFRAMEDAG_CONTRACTS_GIT_TAG="${FRAMEDAG_CONTRACTS_GIT_TAG}" \
          -DCMAKE_PREFIX_PATH=/opt/ffmpeg \
     && cmake --build build -j"$(nproc)"
 
