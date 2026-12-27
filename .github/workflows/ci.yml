@@ -27,7 +27,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             build-essential cmake ninja-build pkg-config curl xz-utils openssl \
-            libgrpc++-dev protobuf-compiler-grpc \
+            libgrpc++-dev protobuf-compiler-grpc libprotobuf-dev protobuf-compiler \
             libavformat-dev libavcodec-dev libavutil-dev libswscale-dev libswresample-dev \
             libyuv-dev libopus-dev libnice-dev libsrtp2-dev libglib2.0-dev \
             libssl-dev libsqlite3-dev libspdlog-dev \
@@ -90,7 +90,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             build-essential cmake ninja-build pkg-config curl xz-utils openssl \
-            libgrpc++-dev protobuf-compiler-grpc \
+            libgrpc++-dev protobuf-compiler-grpc libprotobuf-dev protobuf-compiler \
             libavformat-dev libavcodec-dev libavutil-dev libswscale-dev libswresample-dev \
             libyuv-dev libopus-dev libnice-dev libsrtp2-dev libglib2.0-dev \
             libssl-dev libsqlite3-dev libspdlog-dev \
