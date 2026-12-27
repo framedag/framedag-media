@@ -1,0 +1,10 @@
+build/
+dist/
+node_modules/
+*.o
+*.d
+*.a
+*.so
+.vscode/
+.idea/
+.DS_Store
