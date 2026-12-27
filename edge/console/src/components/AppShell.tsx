@@ -11,6 +11,8 @@ import {
   LogOut,
   Menu,
   Moon,
+  PanelLeftClose,
+  PanelLeftOpen,
   RefreshCw,
   Settings2,
   Sun,
@@ -58,6 +60,25 @@ export function AppShell({ activePage, onNavigate, breadcrumb, pageTitle, childr
     logout,
   } = useConsole()
   const [mobileOpen, setMobileOpen] = useState(false)
+  const [collapsed, setCollapsed] = useState(() => {
+    try {
+      return localStorage.getItem('framedag_media_sidebar_collapsed') === '1'
+    } catch {
+      return false
+    }
+  })
+
+  const toggleCollapsed = () => {
+    setCollapsed((prev) => {
+      const next = !prev
+      try {
+        localStorage.setItem('framedag_media_sidebar_collapsed', next ? '1' : '0')
+      } catch {
+        // ignore storage errors
+      }
+      return next
+    })
+  }
 
   const statusBadge = (() => {
     switch (status) {
@@ -92,15 +113,26 @@ export function AppShell({ activePage, onNavigate, breadcrumb, pageTitle, childr
     }
   })()
 
-  const sidebarContent = (
+  const renderSidebarContent = (isCollapsed: boolean) => (
     <div className="flex h-full flex-col bg-sidebar text-sidebar-foreground">
       {/* Brand */}
-      <div className="flex h-14 items-center gap-2.5 px-4 border-b border-sidebar-border shrink-0">
+      <div
+        className={cn(
+          'flex h-14 items-center border-b border-sidebar-border shrink-0',
+          isCollapsed ? 'justify-center px-2' : 'gap-2.5 px-4',
+        )}
+      >
         <BrandMark className="size-7 shrink-0" />
-        <div className="flex flex-col leading-none">
-          <span className="text-sm font-semibold tracking-tight text-foreground">FrameDAG Console</span>
-          <span className="text-[11px] text-muted-foreground mt-0.5">C++20 · WebRTC M161</span>
-        </div>
+        {!isCollapsed && (
+          <div className="flex flex-col leading-none min-w-0">
+            <span className="text-sm font-semibold tracking-tight text-foreground truncate">
+              FrameDAG Media Console
+            </span>
+            <span className="text-[11px] text-muted-foreground mt-0.5 truncate">
+              C++20 · WebRTC M161
+            </span>
+          </div>
+        )}
         <button
           type="button"
           className="ml-auto lg:hidden text-muted-foreground hover:text-foreground cursor-pointer"
@@ -112,10 +144,12 @@ export function AppShell({ activePage, onNavigate, breadcrumb, pageTitle, childr
       </div>
 
       {/* Navigation */}
-      <nav className="flex-1 space-y-1 p-3" aria-label={t('Main navigation')}>
-        <div className="px-2.5 pb-1.5 pt-1 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
-          {t('Control Plane')}
-        </div>
+      <nav className="flex-1 space-y-1 p-2.5" aria-label={t('Main navigation')}>
+        {!isCollapsed && (
+          <div className="px-2.5 pb-1.5 pt-1 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+            {t('Control Plane')}
+          </div>
+        )}
         {NAV_ITEMS.map((item) => {
           const Icon = item.icon
           const active = activePage === item.id
@@ -124,76 +158,103 @@ export function AppShell({ activePage, onNavigate, breadcrumb, pageTitle, childr
               key={item.id}
               type="button"
               id={`nav-${item.id}`}
+              title={isCollapsed ? t(item.label) : undefined}
               onClick={() => {
                 onNavigate(item.id)
                 setMobileOpen(false)
               }}
               className={cn(
-                'flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-sm font-medium transition-colors cursor-pointer',
+                'flex w-full items-center rounded-md text-sm font-medium transition-colors cursor-pointer',
+                isCollapsed ? 'justify-center px-2 py-2.5' : 'gap-2.5 px-2.5 py-2',
                 active
                   ? 'bg-sidebar-accent text-sidebar-accent-foreground'
                   : 'text-sidebar-foreground hover:bg-sidebar-accent/60 hover:text-foreground',
               )}
             >
-              <Icon className="size-4 shrink-0 opacity-85" />
-              <span>{t(item.label)}</span>
+              <Icon
+                className={cn(
+                  'size-4 shrink-0',
+                  active ? 'text-emerald-600 dark:text-emerald-400' : 'opacity-85',
+                )}
+              />
+              {!isCollapsed && <span className="truncate">{t(item.label)}</span>}
             </button>
           )
         })}
       </nav>
 
       {/* Active identity & endpoint footer */}
-      <div className="p-3 border-t border-sidebar-border shrink-0 space-y-2">
-        <div className="rounded-lg border border-sidebar-border bg-muted/40 p-2.5 text-xs space-y-1">
-          <div className="flex items-center justify-between gap-2">
-            <span className="font-medium text-foreground truncate">{user?.name ?? '—'}</span>
-            <Badge variant="outline" className="font-mono text-[10px] shrink-0">
-              {user?.kind === 'oidc_user'
-                ? 'OIDC'
-                : user?.kind === 'api_key'
-                  ? 'API Key'
-                  : 'Admin'}
-            </Badge>
+      <div className="p-2.5 border-t border-sidebar-border shrink-0 space-y-2">
+        {!isCollapsed && (
+          <div className="rounded-lg border border-sidebar-border bg-muted/40 p-2.5 text-xs space-y-1">
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-medium text-foreground truncate">{user?.name ?? '—'}</span>
+              <Badge variant="outline" className="font-mono text-[10px] shrink-0">
+                {user?.kind === 'oidc_user'
+                  ? 'OIDC'
+                  : user?.kind === 'api_key'
+                    ? 'API Key'
+                    : 'Admin'}
+              </Badge>
+            </div>
+            <div className="font-mono text-[11px] text-muted-foreground truncate" title={config.apiBaseUrl}>
+              {config.demoMode ? 'local://mock-cluster' : config.apiBaseUrl}
+            </div>
           </div>
-          <div className="font-mono text-[11px] text-muted-foreground truncate" title={config.apiBaseUrl}>
-            {config.demoMode ? 'local://mock-cluster' : config.apiBaseUrl}
-          </div>
-        </div>
-        <div className="flex gap-1.5">
+        )}
+        <div className={cn('flex gap-1.5', isCollapsed && 'flex-col items-center')}>
           <Button
             type="button"
             variant="outline"
             size="sm"
-            className="flex-1 justify-start"
+            className={cn(isCollapsed ? 'size-8 p-0 justify-center' : 'flex-1 justify-start')}
             id="btn-open-connection"
             onClick={() => {
               setConnectionDialogOpen(true)
               setMobileOpen(false)
             }}
+            title={t('Endpoint')}
           >
             <Settings2 className="size-3.5" />
-            {t('Endpoint')}
+            {!isCollapsed && t('Endpoint')}
           </Button>
           <Button
             type="button"
             variant="ghost"
             size="sm"
+            className={cn(isCollapsed && 'size-8 p-0 justify-center')}
             id="btn-logout"
             onClick={() => void logout()}
             title={t('Sign out')}
           >
             <LogOut className="size-3.5" />
-            {t('Sign out')}
+            {!isCollapsed && t('Sign out')}
           </Button>
         </div>
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          className={cn('hidden lg:flex w-full text-muted-foreground', isCollapsed ? 'justify-center px-0' : 'justify-start')}
+          onClick={toggleCollapsed}
+          title={isCollapsed ? t('Expand sidebar') : t('Collapse sidebar')}
+        >
+          {isCollapsed ? <PanelLeftOpen className="size-4" /> : <PanelLeftClose className="size-4" />}
+          {!isCollapsed && <span>{t('Collapse sidebar')}</span>}
+        </Button>
       </div>
     </div>
   )
 
   return (
     <div className="flex min-h-screen w-full bg-background text-foreground">
-      <aside className="hidden lg:fixed lg:inset-y-0 lg:left-0 lg:flex lg:w-60 lg:flex-col border-r border-sidebar-border z-20">
-        {sidebarContent}
+      <aside
+        className={cn(
+          'hidden lg:fixed lg:inset-y-0 lg:left-0 lg:flex lg:flex-col border-r border-sidebar-border z-20 transition-[width] duration-200',
+          collapsed ? 'lg:w-16' : 'lg:w-60',
+        )}
+      >
+        {renderSidebarContent(collapsed)}
       </aside>
 
       {mobileOpen && (
@@ -203,12 +264,17 @@ export function AppShell({ activePage, onNavigate, breadcrumb, pageTitle, childr
             onClick={() => setMobileOpen(false)}
           />
           <aside className="relative z-50 w-64 max-w-[80vw] border-r border-sidebar-border shadow-xl">
-            {sidebarContent}
+            {renderSidebarContent(false)}
           </aside>
         </div>
       )}
 
-      <div className="flex flex-1 flex-col lg:pl-60 min-w-0">
+      <div
+        className={cn(
+          'flex flex-1 flex-col min-w-0 transition-[padding] duration-200',
+          collapsed ? 'lg:pl-16' : 'lg:pl-60',
+        )}
+      >
         <header className="sticky top-0 z-10 flex h-14 items-center gap-3 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80 px-4 lg:px-6 shrink-0">
           <Button
             type="button"

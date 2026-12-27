@@ -55,7 +55,7 @@
   --destructive-foreground: hsl(0 0% 98%);
   --border: hsl(240 5.9% 90%);
   --input: hsl(240 5.9% 88%);
-  --ring: hsl(240 5.9% 10%);
+  --ring: hsl(160 84% 39%);
   --sidebar: hsl(0 0% 100%);
   --sidebar-foreground: hsl(240 5.3% 26.1%);
   --sidebar-border: hsl(240 5.9% 91%);
@@ -82,7 +82,7 @@
   --destructive-foreground: hsl(0 0% 98%);
   --border: hsl(240 4% 16%);
   --input: hsl(240 4% 18%);
-  --ring: hsl(240 4.9% 83.9%);
+  --ring: hsl(158 64% 52%);
   --sidebar: hsl(240 8% 5.8%);
   --sidebar-foreground: hsl(240 4.8% 82%);
   --sidebar-border: hsl(240 4% 14%);
