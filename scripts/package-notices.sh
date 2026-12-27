@@ -55,7 +55,7 @@ for f in "${REQUIRED[@]}"; do
 done
 (
   cd "${ROOT_DIR}"
-  tar -czf "${OUT_DIR}/framedag-licenses.tar.gz" \
+  tar -czf "${OUT_DIR}/framedag-media-licenses.tar.gz" \
     LICENSE NOTICE THIRD_PARTY_NOTICES.md LICENSES \
     third_party/notices \
     third_party/asio/LICENSE_1_0.txt third_party/crow/LICENSE third_party/ixwebsocket/LICENSE.txt

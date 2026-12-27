@@ -49,7 +49,7 @@ endif()
 if(NOT TARGET framedag_asio)
   add_library(framedag_asio INTERFACE)
   target_include_directories(framedag_asio INTERFACE
-    "${CMAKE_CURRENT_SOURCE_DIR}/third_party/asio/include")
+    "${CMAKE_CURRENT_SOURCE_DIR}/../third_party/asio/include")
   target_compile_definitions(framedag_asio INTERFACE ASIO_STANDALONE ASIO_NO_DEPRECATED)
   target_link_libraries(framedag_asio INTERFACE Threads::Threads)
 endif()
@@ -57,7 +57,7 @@ endif()
 if(NOT TARGET framedag_crow)
   add_library(framedag_crow INTERFACE)
   target_include_directories(framedag_crow INTERFACE
-    "${CMAKE_CURRENT_SOURCE_DIR}/third_party/crow/include")
+    "${CMAKE_CURRENT_SOURCE_DIR}/../third_party/crow/include")
   target_compile_definitions(framedag_crow INTERFACE CROW_ENABLE_SSL CROW_ENFORCE_WS_SPEC)
   target_link_libraries(framedag_crow INTERFACE framedag_asio OpenSSL::SSL OpenSSL::Crypto Threads::Threads)
 endif()
@@ -69,79 +69,69 @@ if(NOT TARGET ixwebsocket)
   set(BUILD_DEMO OFF CACHE BOOL "" FORCE)
   set(IXWEBSOCKET_INSTALL OFF CACHE BOOL "" FORCE)
   set(IXWEBSOCKET_WARNINGS_AS_ERRORS OFF CACHE BOOL "" FORCE)
-  add_subdirectory(third_party/ixwebsocket EXCLUDE_FROM_ALL)
+  add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../third_party/ixwebsocket" "${CMAKE_CURRENT_BINARY_DIR}/ixwebsocket" EXCLUDE_FROM_ALL)
 endif()
 
-option(FRAMEDAG_FETCH_CONTRACTS "Auto-fetch framedag-contracts via FetchContent when not found locally" ON)
-set(FRAMEDAG_CONTRACTS_GIT_REPOSITORY "https://github.com/framedag/framedag-contracts.git" CACHE STRING "Git repository for framedag-contracts fallback")
-set(FRAMEDAG_CONTRACTS_GIT_TAG "main" CACHE STRING "Git ref for framedag-contracts fallback")
-set(FRAMEDAG_CONTRACTS_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../framedag-contracts" CACHE PATH "Path to framedag-contracts repository")
-if(NOT EXISTS "${FRAMEDAG_CONTRACTS_ROOT}/proto/media_hub.proto" AND FRAMEDAG_FETCH_CONTRACTS)
-  include(FetchContent)
-  FetchContent_Declare(
-    framedag_contracts
-    GIT_REPOSITORY "${FRAMEDAG_CONTRACTS_GIT_REPOSITORY}"
-    GIT_TAG "${FRAMEDAG_CONTRACTS_GIT_TAG}"
-    GIT_SHALLOW TRUE
+if(TARGET framedag_protos)
+  add_library(framedag_edge_protos ALIAS framedag_protos)
+else()
+  set(EDGE_PROTO_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../proto")
+  if(NOT EXISTS "${EDGE_PROTO_DIR}/media_hub.proto")
+    message(FATAL_ERROR "FrameDAG Media protos not found at ${EDGE_PROTO_DIR}")
+  endif()
+  find_program(PROTOC_EXECUTABLE protoc REQUIRED)
+  find_program(GRPC_CPP_PLUGIN grpc_cpp_plugin REQUIRED)
+  set(EDGE_PROTO_NAMES
+    format.proto
+    internal.proto
+    node_manager.proto
+    access_agent.proto
+    process_agent.proto
+    cluster_manager.proto
+    media_hub.proto
+    webrtc_agent.proto
+    audio_agent.proto
+    video_agent.proto
+    recording_agent.proto
+    streaming_agent.proto
+    sip_gateway.proto
+    platform_agent.proto
   )
-  FetchContent_MakeAvailable(framedag_contracts)
-  set(FRAMEDAG_CONTRACTS_ROOT "${framedag_contracts_SOURCE_DIR}")
+  set(EDGE_PROTO_FILES "")
+  foreach(PROTO_NAME IN LISTS EDGE_PROTO_NAMES)
+    list(APPEND EDGE_PROTO_FILES "${EDGE_PROTO_DIR}/${PROTO_NAME}")
+  endforeach()
+  set(EDGE_PROTO_SRCS "")
+  set(EDGE_PROTO_HDRS "")
+  set(EDGE_PROTO_GEN_DIR "${CMAKE_CURRENT_BINARY_DIR}/contracts/proto")
+  file(MAKE_DIRECTORY "${EDGE_PROTO_GEN_DIR}")
+  foreach(PROTO_PATH IN LISTS EDGE_PROTO_FILES)
+    get_filename_component(PROTO_NAME "${PROTO_PATH}" NAME_WE)
+    set(PB_CC "${EDGE_PROTO_GEN_DIR}/${PROTO_NAME}.pb.cc")
+    set(PB_H "${EDGE_PROTO_GEN_DIR}/${PROTO_NAME}.pb.h")
+    set(GRPC_CC "${EDGE_PROTO_GEN_DIR}/${PROTO_NAME}.grpc.pb.cc")
+    set(GRPC_H "${EDGE_PROTO_GEN_DIR}/${PROTO_NAME}.grpc.pb.h")
+    add_custom_command(
+      OUTPUT "${PB_CC}" "${PB_H}" "${GRPC_CC}" "${GRPC_H}"
+      COMMAND "${PROTOC_EXECUTABLE}"
+        "--proto_path=${EDGE_PROTO_DIR}"
+        "--cpp_out=${EDGE_PROTO_GEN_DIR}"
+        "--grpc_out=${EDGE_PROTO_GEN_DIR}"
+        "--experimental_allow_proto3_optional"
+        "--plugin=protoc-gen-grpc=${GRPC_CPP_PLUGIN}"
+        "${PROTO_PATH}"
+      DEPENDS "${PROTO_PATH}"
+      COMMENT "Generating edge protobuf/gRPC sources for ${PROTO_PATH}"
+      VERBATIM
+    )
+    list(APPEND EDGE_PROTO_SRCS "${PB_CC}" "${GRPC_CC}")
+    list(APPEND EDGE_PROTO_HDRS "${PB_H}" "${GRPC_H}")
+  endforeach()
+  add_library(framedag_edge_protos STATIC ${EDGE_PROTO_SRCS} ${EDGE_PROTO_HDRS})
+  target_include_directories(framedag_edge_protos PUBLIC "${EDGE_PROTO_GEN_DIR}")
+  target_link_libraries(framedag_edge_protos PUBLIC PkgConfig::GRPC PkgConfig::PROTOBUF)
+  target_compile_options(framedag_edge_protos PRIVATE -Wno-deprecated-declarations)
 endif()
-if(NOT EXISTS "${FRAMEDAG_CONTRACTS_ROOT}/proto/media_hub.proto")
-  message(FATAL_ERROR "framedag-contracts not found at ${FRAMEDAG_CONTRACTS_ROOT}; set -DFRAMEDAG_CONTRACTS_ROOT=... or enable -DFRAMEDAG_FETCH_CONTRACTS=ON")
-endif()
-find_program(PROTOC_EXECUTABLE protoc REQUIRED)
-find_program(GRPC_CPP_PLUGIN grpc_cpp_plugin REQUIRED)
-set(EDGE_PROTO_NAMES
-  format.proto
-  internal.proto
-  node_manager.proto
-  access_agent.proto
-  process_agent.proto
-  cluster_manager.proto
-  media_hub.proto
-  webrtc_agent.proto
-  audio_agent.proto
-  video_agent.proto
-  recording_agent.proto
-  streaming_agent.proto
-  sip_gateway.proto
-  platform_agent.proto
-)
-set(EDGE_PROTO_FILES "")
-foreach(PROTO_NAME IN LISTS EDGE_PROTO_NAMES)
-  list(APPEND EDGE_PROTO_FILES "${FRAMEDAG_CONTRACTS_ROOT}/proto/${PROTO_NAME}")
-endforeach()
-set(EDGE_PROTO_SRCS "")
-set(EDGE_PROTO_HDRS "")
-set(EDGE_PROTO_GEN_DIR "${CMAKE_CURRENT_BINARY_DIR}/contracts/proto")
-file(MAKE_DIRECTORY "${EDGE_PROTO_GEN_DIR}")
-foreach(PROTO_PATH IN LISTS EDGE_PROTO_FILES)
-  get_filename_component(PROTO_NAME "${PROTO_PATH}" NAME_WE)
-  set(PB_CC "${EDGE_PROTO_GEN_DIR}/${PROTO_NAME}.pb.cc")
-  set(PB_H "${EDGE_PROTO_GEN_DIR}/${PROTO_NAME}.pb.h")
-  set(GRPC_CC "${EDGE_PROTO_GEN_DIR}/${PROTO_NAME}.grpc.pb.cc")
-  set(GRPC_H "${EDGE_PROTO_GEN_DIR}/${PROTO_NAME}.grpc.pb.h")
-  add_custom_command(
-    OUTPUT "${PB_CC}" "${PB_H}" "${GRPC_CC}" "${GRPC_H}"
-    COMMAND "${PROTOC_EXECUTABLE}"
-      "--proto_path=${FRAMEDAG_CONTRACTS_ROOT}/proto"
-      "--cpp_out=${EDGE_PROTO_GEN_DIR}"
-      "--grpc_out=${EDGE_PROTO_GEN_DIR}"
-      "--experimental_allow_proto3_optional"
-      "--plugin=protoc-gen-grpc=${GRPC_CPP_PLUGIN}"
-      "${PROTO_PATH}"
-    DEPENDS "${PROTO_PATH}"
-    COMMENT "Generating edge protobuf/gRPC sources for ${PROTO_PATH}"
-    VERBATIM
-  )
-  list(APPEND EDGE_PROTO_SRCS "${PB_CC}" "${GRPC_CC}")
-  list(APPEND EDGE_PROTO_HDRS "${PB_H}" "${GRPC_H}")
-endforeach()
-add_library(framedag_edge_protos STATIC ${EDGE_PROTO_SRCS} ${EDGE_PROTO_HDRS})
-target_include_directories(framedag_edge_protos PUBLIC "${EDGE_PROTO_GEN_DIR}")
-target_link_libraries(framedag_edge_protos PUBLIC PkgConfig::GRPC PkgConfig::PROTOBUF)
-target_compile_options(framedag_edge_protos PRIVATE -Wno-deprecated-declarations)
 
 add_library(framedag_edge_common STATIC sdk/common/Metrics.cpp)
 target_include_directories(framedag_edge_common PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/sdk/common")

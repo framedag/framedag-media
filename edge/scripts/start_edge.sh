@@ -7,7 +7,13 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
 
-BUILD_DIR="${FRAMEDAG_EDGE_BUILD_DIR:-${ROOT_DIR}/build}"
+if [[ -n "${FRAMEDAG_EDGE_BUILD_DIR:-}" ]]; then
+  BUILD_DIR="${FRAMEDAG_EDGE_BUILD_DIR}"
+elif [[ -x "${ROOT_DIR}/../build/bin/framedag_edge_api" ]]; then
+  BUILD_DIR="${ROOT_DIR}/../build"
+else
+  BUILD_DIR="${ROOT_DIR}/build"
+fi
 PID_DIR="${FRAMEDAG_PID_DIR:-/tmp/framedag-cpp20}"
 LOG_DIR="${FRAMEDAG_LOG_DIR:-${PID_DIR}/logs}"
 IP="${FRAMEDAG_IP:-127.0.0.1}"
