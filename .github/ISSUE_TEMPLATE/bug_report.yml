@@ -1,0 +1,36 @@
+name: Bug report
+description: Report a bug in FrameDAG Media (core agents, WebRTC M161, SIP, or edge/)
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: dropdown
+    id: component
+    attributes:
+      label: Component
+      options:
+        - Cluster Manager
+        - WebRTC Agent / rtc_adapter (M161)
+        - Audio / Video Agent / MediaHub
+        - Recording / Streaming Agent
+        - SIP Gateway
+        - Edge API / Portal / Media Console
+        - Docker / Build / CI
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: Describe the bug
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant logs
+      render: shell
